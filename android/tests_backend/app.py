@@ -1,10 +1,15 @@
+import asyncio
+import threading
+from contextlib import closing
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from android import R
 from org.beeware.android import MainActivity
 
 from toga import Group
+from toga_android.libs.events import AndroidEventLoop
 
 from .dialogs import DialogsMixin
 from .probe import BaseProbe
@@ -153,4 +158,36 @@ class AppProbe(BaseProbe, DialogsMixin):
         pytest.xfail("Status icons not implemented on Android")
 
     async def assert_event_loop(self):
-        pytest.skip("Test not implemented for this platform")
+        # Work submitted before startup should wait for the first batch
+        # and run in the same order, whichever thread submitted it.
+        with closing(AndroidEventLoop()) as pending:
+            calls = []
+            pending.call_soon(calls.append, "first")
+            await asyncio.to_thread(
+                pending.call_soon_threadsafe, calls.append, "second"
+            )
+            assert calls == []
+            pending.run_delayed_tasks()
+            assert calls == ["first", "second"]
+
+        # A worker can submit a callback, but only the event loop thread
+        # should inspect or change the queue of scheduled timers.
+        loop = asyncio.get_running_loop()
+        owner = threading.get_ident()
+        completed = loop.create_future()
+        wakeup_threads = set()
+        get_wakeup = loop._get_next_delayed_task_wakeup
+
+        def record_wakeup():
+            wakeup_threads.add(threading.get_ident())
+            return get_wakeup()
+
+        def callback():
+            completed.set_result(threading.get_ident())
+
+        with patch.object(loop, "_get_next_delayed_task_wakeup", record_wakeup):
+            async with asyncio.timeout(5):
+                await asyncio.to_thread(loop.call_soon_threadsafe, callback)
+                assert await completed == owner
+
+        assert wakeup_threads == {owner}

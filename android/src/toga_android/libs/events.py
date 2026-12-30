@@ -54,12 +54,12 @@ class AndroidEventLoop(asyncio.SelectorEventLoop):
         # Create placeholders for lazily-created objects.
         self.android_interop = AndroidInterop()
 
-    # Override parent `_call_soon()` to ensure Android wakes us up to do the delayed
-    # task.
-    def _call_soon(self, callback, args, context):
-        ret = super()._call_soon(callback, args, context)
+    # Only schedule Android wakeups here for calls on the event loop thread.
+    # call_soon_threadsafe() uses the loop's socket to wake us up instead.
+    def call_soon(self, callback, *args, context=None):
+        handle = super().call_soon(callback, *args, context=context)
         self.enqueue_android_wakeup_for_delayed_tasks()
-        return ret
+        return handle
 
     # Override parent `_add_callback()` to ensure Android wakes us up to do the delayed
     # task.

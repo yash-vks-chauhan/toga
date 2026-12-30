@@ -16,6 +16,8 @@ The Toga backend for Android is [`toga-android`](https://github.com/beeware/toga
 
 The `toga-android` backend uses the [Android Java API](https://developer.android.com/reference), with [Material3 widgets](https://m3.material.io). It uses [Chaquopy](https://chaquo.com/chaquopy/) to provide a bridge to the native Android Java libraries and implement Java interfaces from Python.
 
+To update the UI from a background thread, use `app.loop.call_soon_threadsafe(callback, *args)` to schedule the callback on Android's main thread.
+
 ## Platform-specific APIs
 
 ### Activities and intents
