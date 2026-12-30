@@ -72,6 +72,7 @@ If you no longer wish to receive location updates, call [`Location.stop_tracking
 <!-- -->
 
 - On iOS, if the user has provided "allow once" permission for foreground location tracking, requests for background location permission will be rejected.
+- On Android, awaiting [`Location.current_location()`][toga.hardware.location.Location.current_location] raises a [`RuntimeError`][] if the device can't determine its location. This can happen when location services are turned off, even if the app has permission.
 - Vertical accuracy is not available on GTK, so `GeoPosition.vertical_accuracy` will always be `None`. On Android prior to API 26, vertical accuracy is also unavailable.
 - On Android prior to API 34, altitude is reported as the distance above the WGS84 ellipsoid datum, rather than Mean Sea Level altitude.
 

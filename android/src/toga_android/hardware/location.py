@@ -47,7 +47,12 @@ class TogaLocationConsumer(dynamic_proxy(Consumer)):
         self.result = result
 
     def accept(self, location):
-        self.result.set_result(toga_location(location))
+        if location is None:
+            self.result.set_exception(
+                RuntimeError("Unable to obtain a location (no fix available)")
+            )
+        else:
+            self.result.set_result(toga_location(location))
 
 
 class TogaLocationListener(dynamic_proxy(LocationListener)):

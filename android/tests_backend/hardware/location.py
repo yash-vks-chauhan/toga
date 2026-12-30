@@ -111,9 +111,9 @@ class LocationProbe(HardwareProbe):
         self._locations = []
 
     async def simulate_location_error(self, location):
-        await self.redraw("Wait for location error")
-
-        pytest.xfail("Android's location service doesn't raise errors on failure")
+        # Android delivers a null location when it can't obtain a fix.
+        self._locations.append(None)
+        return await self.simulate_current_location(location)
 
     def setup_location_error(self):
         # location error simulation handled by ``simulate_location_error``
